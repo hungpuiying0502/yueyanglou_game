@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>范仲淹《岳陽樓記》第一段背誦小遊戲</title>
+<style>
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    padding: 20px;
+    max-width: 600px;
+    margin: auto;
+    background: #f9f9f9;
+  }
+  h1, h2 {
+    text-align: center;
+  }
+  #startPage, #gamePage, #endPage {
+    display: none;
+  }
+  #startPage.active, #gamePage.active, #endPage.active {
+    display: block;
+  }
+  #wordPool, #answerPool {
+    min-height: 60px;
+    border: 1px solid #ccc;
+    margin: 10px 0;
+    padding: 10px;
+    background: #fff;
+    border-radius: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .word {
+    padding: 8px 12px;
+    background: #87ceeb;
+    color: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 1.2em;
+  }
+  .word.selected {
+    background: #ccc;
+    cursor: default;
+  }
+  button {
+    padding: 10px 18px;
+    font-size: 1em;
+    border-radius: 6px;
+    border: none;
+    background-color: #2e8b57;
+    color: white;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  button:disabled {
+    background-color: #999;
+    cursor: not-allowed;
+  }
+  #timer {
+    font-weight: bold;
+    font-size: 1.2em;
+    text-align: center;
+    margin-top: 8px;
+  }
+  #message {
+    color: #2e8b57;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 12px;
+    min-height: 24px;
+  }
+  @media (max-width: 400px) {
+    .word {
+      font-size: 1em;
+      padding: 6px 9px;
+    }
+    button {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>范仲淹《岳陽樓記》第一段背誦小遊戲</h1>
+
+<div id="startPage" class="active">
+  <label for="studentName">請輸入姓名：</label><br />
+  <input type="text" id="studentName" placeholder="你的名字" autocomplete="off" /><br />
+  <button id="startBtn" disabled>開始</button>
+</div>
+
+<div id="gamePage">
+  <h2>請按正確順序點選句子</h2>
+  <div id="timer">時間：0 秒</div>
+  <div id="wordPool" aria-label="字詞選擇區" role="list"></div>
+  <div id="answerPool" aria-label="答案區" role="list"></div>
+  <button id="checkBtn" disabled>確認順序</button>
+  <div id="message"></div>
+</div>
+
+<div id="endPage">
+  <h2>遊戲結束！</h2>
+  <p id="finalMsg"></p>
+  <button id="restartBtn">重新開始</button>
+</div>
+
+<script>
+(() => {
+  const pages = [
+    {
+      text: "慶曆四年春，滕子京謫守巴陵郡。",
+      chars: ["慶", "曆", "四", "年", "春", "，", "滕", "子", "京", "謫", "守", "巴", "陵", "郡", "。"],
+      correct: ["慶", "曆", "四", "年", "春", "，", "滕", "子", "京", "謫", "守", "巴", "陵", "郡", "。"]
+    },
+    {
+      text: "越明年，政通人和，百廢具興。",
+      chars: ["越", "明", "年", "，", "政", "通", "人", "和", "，", "百", "廢", "具", "興", "。"],
+      correct: ["越", "明", "年", "，", "政", "通", "人", "和", "，", "百", "廢", "具", "興", "。"]
+    },
+    {
+      text: "乃重修岳陽樓，增其舊制，刻唐賢、今人詩賦於其上；",
+      chars: [
+        "乃", "重", "修", "岳", "陽", "樓", "，", "增", "其", "舊", "制", "，",
+        "刻", "唐", "賢", "、", "今", "人", "詩", "賦", "於", "其", "上", "；"
+      ],
+      correct: [
+        "乃", "重", "修", "岳", "陽", "樓", "，", "增", "其", "舊", "制", "，",
+        "刻", "唐", "賢", "、", "今", "人", "詩", "賦", "於", "其", "上", "；"
+      ]
+    },
+    {
+      text: "屬予作文以記之。",
+      chars: ["屬", "予", "作", "文", "以", "記", "之", "。"],
+      correct: ["屬", "予", "作", "文", "以", "記", "之", "。"]
+    }
+  ];
+
+  // 修正第三頁中「刻唐賢 、今人詩賦於其上；」有多餘空格問題，改為「刻唐賢、今人詩賦於其上；」
+  // 確保正確陣列無多餘空格，避免比對錯誤
+
+  // 洗牌函數
+  function shuffle(array) {
+    let arr = array.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  const startPage = document.getElementById("startPage");
+  const gamePage = document.getElementById("gamePage");
+  const endPage = document.getElementById("endPage");
+  const startBtn = document.getElementById("startBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const studentNameInput = document.getElementById("studentName");
+  const timerDisplay = document.getElementById("timer");
+  const wordPool = document.getElementById("wordPool");
+  const answerPool = document.getElementById("answerPool");
+  const checkBtn = document.getElementById("checkBtn");
+  const message = document.getElementById("message");
+  const finalMsg = document.getElementById("finalMsg");
+
+  let currentPageIndex = 0;
+  let startTime = 0;
+  let timerInterval = null;
+  let studentName = "";
+
+  studentNameInput.addEventListener("input", () => {
+    startBtn.disabled = studentNameInput.value.trim() === "";
+  });
+
+  startBtn.addEventListener("click", () => {
+    studentName = studentNameInput.value.trim();
+    if (!studentName) return;
+    startPage.classList.remove("active");
+    gamePage.classList.add("active");
+    currentPageIndex = 0;
+    startTime = Date.now();
+    startTimer();
+    loadPage(currentPageIndex);
+  });
+
+  restartBtn.addEventListener("click", () => {
+    endPage.classList.remove("active");
+    startPage.classList.add("active");
+    studentNameInput.value = "";
+    startBtn.disabled = true;
+    message.textContent = "";
+  });
+
+  function startTimer() {
+    timerDisplay.textContent = "時間：0 秒";
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      let elapsed = Math.floor((Date.now() - startTime) / 1000);
+      timerDisplay.textContent = `時間：${elapsed} 秒`;
+    }, 500);
+  }
+
+  function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+  }
+
+  function loadPage(index) {
+    message.textContent = "";
+    checkBtn.disabled = true;
+    answerPool.innerHTML = "";
+    wordPool.innerHTML = "";
+
+    // 洗牌字詞
+    let chars = shuffle(pages[index].chars);
+
+    chars.forEach((char, i) => {
+      const span = document.createElement("span");
+      span.textContent = char;
+      span.classList.add("word");
+      span.setAttribute("role", "listitem");
+      span.tabIndex = 0;
+      span.dataset.index = i;
+      span.addEventListener("click", () => {
+        if (span.classList.contains("selected")) return;
+        span.classList.add("selected");
+        addToAnswer(char, span);
+      });
+      span.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && !span.classList.contains("selected")) {
+          e.preventDefault();
+          span.click();
+        }
+      });
+      wordPool.appendChild(span);
+    });
+  }
+
+  function addToAnswer(char, span) {
+    const ansSpan = document.createElement("span");
+    ansSpan.textContent = char;
+    ansSpan.classList.add("word");
+    ansSpan.setAttribute("role", "listitem");
+    ansSpan.tabIndex = 0;
+    // 點擊答案區字詞可移除並回復原字池
+    ansSpan.addEventListener("click", () => {
+      answerPool.removeChild(ansSpan);
+      span.classList.remove("selected");
+      checkBtn.disabled = answerPool.children.length !== pages[currentPageIndex].correct.length;
+    });
+    ansSpan.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        ansSpan.click();
+      }
+    });
+    answerPool.appendChild(ansSpan);
+
+    checkBtn.disabled = answerPool.children.length !== pages[currentPageIndex].correct.length;
+  }
+
+  checkBtn.addEventListener("click", () => {
+    const userAnswer = Array.from(answerPool.children).map(span => span.textContent);
+    const correctAnswer = pages[currentPageIndex].correct;
+
+    if (userAnswer.length !== correctAnswer.length) {
+      message.textContent = "字數不符，請繼續選取字詞。";
+      return;
+    }
+
+    // 修正判斷邏輯：去除字串前後多餘空白比對
+    let correct = true;
+    for (let i = 0; i < correctAnswer.length; i++) {
+      if (userAnswer[i].trim() !== correctAnswer[i].trim()) {
+        correct = false;
+        break;
+      }
+    }
+
+    if (correct) {
+      message.textContent = "背誦正確！";
+      checkBtn.disabled = true;
+      setTimeout(() => {
+        currentPageIndex++;
+        if (currentPageIndex >= pages.length) {
+          endGame();
+        } else {
+          loadPage(currentPageIndex);
+        }
+      }, 1000);
+    } else {
+      message.textContent = "順序錯誤，請重新排列。";
+      answerPool.innerHTML = "";
+      Array.from(wordPool.children).forEach(span => span.classList.remove("selected"));
+      checkBtn.disabled = true;
+    }
+  });
+
+  function endGame() {
+    stopTimer();
+    gamePage.classList.remove("active");
+    endPage.classList.add("active");
+    let totalSeconds = Math.floor((Date.now() - startTime) / 1000);
+    finalMsg.textContent = `${studentName}，你完成背誦遊戲，總耗時：${totalSeconds} 秒。`;
+  }
+})();
+</script>
+
+</body>
+</html>
